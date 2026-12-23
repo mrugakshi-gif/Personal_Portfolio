@@ -1,0 +1,29 @@
+{
+  "name": "mrugakshi_portfolio_certificates",
+  "version": "1.0.0",
+  "description": "A responsive static portfolio with no build or dependencies. Open index.html or run python3 -m http.server 8000.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "mkdir -p dist && cp index.html portfolio.html admin.html portrait.jpg resume.pdf dist/ && cp -R css js certificates dist/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrugakshi-gif/Personal_Portfolio.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/mrugakshi-gif/Personal_Portfolio/issues"
+  },
+  "homepage": "https://github.com/mrugakshi-gif/Personal_Portfolio#readme",
+  "private": true,
+  "engines": {
+    "node": "26.x"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
+}

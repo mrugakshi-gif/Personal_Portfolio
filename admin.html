@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin Portal | Mrugakshi Fulzele</title>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body>
+
+    <section id="login-section" class="login-wrap">
+        <form id="login-form" class="login-card">
+            <div class="login-brand">
+                <span class="brand-mark" aria-hidden="true">mf.</span>
+                <div>
+                    <p class="eyebrow">Admin Portal</p>
+                    <h1>Freelance CRM</h1>
+                </div>
+            </div>
+            <p class="login-subtitle">Sign in to manage client enquiries and project statuses.</p>
+
+            <div class="field">
+                <label for="password">Admin Password</label>
+                <input type="password" id="password" autocomplete="current-password" placeholder="Enter admin password" required>
+            </div>
+
+            <button type="submit" class="btn primary full">Sign In</button>
+
+            <p id="login-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+    </section>
+
+    <main id="dashboard" class="dashboard" hidden>
+        <header class="topbar">
+            <div class="topbar-brand">
+                <span class="brand-mark" aria-hidden="true">mf.</span>
+                <div>
+                    <p class="eyebrow">Freelance CRM</p>
+                    <h1>Client Enquiries</h1>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <span id="last-updated" class="last-updated" aria-live="polite"></span>
+                <button id="logout" type="button" class="btn light">Logout</button>
+            </div>
+        </header>
+
+        <section class="stats" aria-label="Enquiry statistics">
+            <article class="stat-card">
+                <p>Total</p>
+                <h2 id="total-count">0</h2>
+            </article>
+            <article class="stat-card" data-status="New">
+                <p>New</p>
+                <h2 id="new-count">0</h2>
+            </article>
+            <article class="stat-card" data-status="Contacted">
+                <p>Contacted</p>
+                <h2 id="contacted-count">0</h2>
+            </article>
+            <article class="stat-card" data-status="In Progress">
+                <p>In Progress</p>
+                <h2 id="in-progress-count">0</h2>
+            </article>
+            <article class="stat-card" data-status="Completed">
+                <p>Completed</p>
+                <h2 id="completed-count">0</h2>
+            </article>
+            <article class="stat-card" data-status="Rejected">
+                <p>Rejected</p>
+                <h2 id="rejected-count">0</h2>
+            </article>
+        </section>
+
+        <section class="toolbar" aria-label="Filter and search enquiries">
+            <div class="search-wrap">
+                <input id="search" type="search" aria-label="Search enquiries" placeholder="Search by client, email, organisation or service...">
+            </div>
+
+            <div class="toolbar-controls">
+                <select id="status-filter" aria-label="Filter by status">
+                    <option value="">All statuses</option>
+                    <option value="New">New</option>
+                    <option value="Contacted">Contacted</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+
+                <button id="refresh" type="button" class="btn light">Refresh</button>
+            </div>
+        </section>
+
+        <p id="dashboard-message" class="dashboard-message" role="status" aria-live="polite" hidden></p>
+
+        <section id="enquiry-list" class="enquiry-surface" aria-live="polite"></section>
+    </main>
+
+    <dialog id="enquiry-modal" class="enquiry-modal" aria-labelledby="modal-name">
+        <div class="modal-head">
+            <div>
+                <p class="eyebrow">Enquiry Details</p>
+                <h2 id="modal-name"></h2>
+            </div>
+            <div class="modal-head-actions">
+                <span id="modal-status" class="status-pill"></span>
+                <button type="button" id="modal-close" class="btn light small" aria-label="Close enquiry details">Close</button>
+            </div>
+        </div>
+
+        <dl class="modal-grid">
+            <div class="modal-item">
+                <dt>Email</dt>
+                <dd id="modal-email"></dd>
+            </div>
+            <div class="modal-item">
+                <dt>Phone</dt>
+                <dd id="modal-phone"></dd>
+            </div>
+            <div class="modal-item">
+                <dt>Organisation</dt>
+                <dd id="modal-org"></dd>
+            </div>
+            <div class="modal-item">
+                <dt>Service</dt>
+                <dd id="modal-service"></dd>
+            </div>
+            <div class="modal-item">
+                <dt>Budget</dt>
+                <dd id="modal-budget"></dd>
+            </div>
+            <div class="modal-item">
+                <dt>Deadline</dt>
+                <dd id="modal-deadline"></dd>
+            </div>
+            <div class="modal-item modal-full">
+                <dt>Submitted</dt>
+                <dd id="modal-created"></dd>
+            </div>
+        </dl>
+
+        <div class="modal-description-wrap">
+            <h3>Project Requirements</h3>
+            <p id="modal-description"></p>
+        </div>
+
+        <div class="modal-footer">
+            <label for="modal-status-select">Update Status</label>
+            <select id="modal-status-select" aria-label="Update enquiry status">
+                <option value="New">New</option>
+                <option value="Contacted">Contacted</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Rejected">Rejected</option>
+            </select>
+        </div>
+    </dialog>
+
+    <script src="js/admin.js"></script>
+
+</body>
+
+</html>
