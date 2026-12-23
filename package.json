@@ -1,11 +1,13 @@
 {
   "name": "mrugakshi_portfolio_certificates",
   "version": "1.0.0",
-  "description": "A responsive static portfolio with no build or dependencies. Open index.html or run python3 -m http.server 8000.",
-  "main": "index.js",
+  "description": "Full-stack portfolio with Express and MongoDB",
+  "main": "server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "mkdir -p dist && cp index.html portfolio.html admin.html portrait.jpg resume.pdf dist/ && cp -R css js certificates dist/"
+    "build": "mkdir -p dist && cp index.html portfolio.html admin.html portrait.jpg resume.pdf dist/ && cp -R css js certificates dist/",
+    "start": "node server.js",
+    "dev": "node --env-file=.env.mongo.local server.js"
   },
   "repository": {
     "type": "git",
@@ -24,6 +26,7 @@
     "node": "26.x"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.2"
+    "express": "^5.3.0",
+    "mongodb": "^8.0.0"
   }
 }

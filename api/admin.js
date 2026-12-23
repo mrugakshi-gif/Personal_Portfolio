@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { sql } from "../lib/db.js";
+import { getDb } from "../lib/mongo.js";
+import { ObjectId } from "mongodb";
 
 import {
     hashToken,
@@ -19,6 +20,7 @@ export default async function handler(req, res) {
 
     try {
 
+        // Validate origin and content type
         if (req.method === "POST" || req.method === "PATCH") {
 
             if (!sameOrigin(req)) {
@@ -39,6 +41,7 @@ export default async function handler(req, res) {
 
             const { action, password } = req.body || {};
 
+            // Admin login
             if (action === "login") {
 
                 if (!await rateLimit(req, "admin-login", 5, 15)) {
@@ -55,16 +58,17 @@ export default async function handler(req, res) {
 
                 const token = randomBytes(32).toString("hex");
 
-                await sql`
-                    INSERT INTO admin_sessions (
-                        token_hash, expires_at
-                    )
-                    VALUES (
-                        ${hashToken(token)},
-                        NOW() + INTERVAL '8 hours'
-                    )
-                `;
+                // Create MongoDB admin session
+                const db = await getDb();
 
+                await db.collection("admin_sessions").insertOne({
+                    token_hash: hashToken(token),
+                    expires_at: new Date(
+                        Date.now() + 8 * 60 * 60 * 1000
+                    )
+                });
+
+                // Set secure session cookie
                 res.setHeader(
                     "Set-Cookie",
                     `portfolio_admin=${token}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=28800${secure}`
@@ -75,17 +79,21 @@ export default async function handler(req, res) {
                 });
             }
 
+            // Admin logout
             if (action === "logout") {
 
                 const token = getSessionToken(req);
 
                 if (token) {
-                    await sql`
-                        DELETE FROM admin_sessions
-                        WHERE token_hash = ${hashToken(token)}
-                    `;
+
+                    const db = await getDb();
+
+                    await db.collection("admin_sessions").deleteOne({
+                        token_hash: hashToken(token)
+                    });
                 }
 
+                // Remove session cookie
                 res.setHeader(
                     "Set-Cookie",
                     `portfolio_admin=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0${secure}`
@@ -109,14 +117,25 @@ export default async function handler(req, res) {
             });
         }
 
-        // Retrieve enquiries
+        // Retrieve enquiries from MongoDB
         if (req.method === "GET") {
 
-            const enquiries = await sql`
-                SELECT * FROM freelance_enquiries
-                ORDER BY created_at DESC
-                LIMIT 500
-            `;
+            const db = await getDb();
+
+            const documents = await db
+                .collection("freelance_enquiries")
+                .find({})
+                .sort({ created_at: -1 })
+                .limit(500)
+                .toArray();
+
+            // Preserve existing frontend response format
+            const enquiries = documents.map(
+                ({ _id, ...data }) => ({
+                    ...data,
+                    id: _id.toString()
+                })
+            );
 
             return res.status(200).json({
                 enquiries
@@ -136,8 +155,10 @@ export default async function handler(req, res) {
                 "Rejected"
             ];
 
+            // Validate MongoDB ObjectId and status
             if (
-                !/^[1-9]\d{0,18}$/.test(String(id)) ||
+                typeof id !== "string" ||
+                !/^[a-fA-F0-9]{24}$/.test(id) ||
                 !allowed.includes(status)
             ) {
                 return res.status(400).json({
@@ -145,15 +166,29 @@ export default async function handler(req, res) {
                 });
             }
 
-            const rows = await sql`
-                UPDATE freelance_enquiries
-                SET status = ${status},
-                    updated_at = NOW()
-                WHERE id = ${String(id)}
-                RETURNING id, status
-            `;
+            const db = await getDb();
 
-            if (!rows.length) {
+            // Update the MongoDB document
+            const enquiry = await db
+                .collection("freelance_enquiries")
+                .findOneAndUpdate(
+                    {
+                        _id: new ObjectId(id)
+                    },
+                    {
+                        $set: {
+                            status,
+                            updated_at: new Date()
+                        }
+                    },
+                    {
+                        returnDocument: "after",
+                        includeResultMetadata: false
+                    }
+                );
+
+            if (!enquiry) {
+
                 return res.status(404).json({
                     error: "Enquiry not found"
                 });
@@ -161,10 +196,14 @@ export default async function handler(req, res) {
 
             return res.status(200).json({
                 success: true,
-                enquiry: rows[0]
+                enquiry: {
+                    id: enquiry._id.toString(),
+                    status: enquiry.status
+                }
             });
         }
 
+        // Reject unsupported HTTP methods
         return res.status(405).json({
             error: "Method not allowed"
         });

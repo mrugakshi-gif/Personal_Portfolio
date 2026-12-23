@@ -1,4 +1,4 @@
-import { sql } from "../lib/db.js";
+import { getDb } from "../lib/mongo.js";
 import { rateLimit } from "../lib/security.js";
 
 const services = [
@@ -102,36 +102,37 @@ export default async function handler(req, res) {
             });
         }
 
-        const result = await sql`
-            INSERT INTO freelance_enquiries (
-                name,
-                email,
-                phone,
-                organisation,
-                service,
-                budget,
-                deadline,
-                description,
-                consent
-            )
-            VALUES (
-                ${name},
-                ${email},
-                ${phone || null},
-                ${organisation || null},
-                ${service},
-                ${budget},
-                ${deadline || null},
-                ${description},
-                ${true}
-            )
-            RETURNING id, status, created_at
-        `;
+        const db = await getDb();
+
+        const now = new Date();
+
+        const enquiry = {
+            name,
+            email,
+            phone: phone || null,
+            organisation: organisation || null,
+            service,
+            budget,
+            deadline: deadline || null,
+            description,
+            consent: true,
+            status: "New",
+            created_at: now,
+            updated_at: now
+        };
+
+        const result = await db
+            .collection("freelance_enquiries")
+            .insertOne(enquiry);
 
         return res.status(201).json({
             success: true,
             message: "Enquiry submitted successfully",
-            enquiry: result[0]
+            enquiry: {
+                id: result.insertedId.toString(),
+                status: enquiry.status,
+                created_at: enquiry.created_at
+            }
         });
 
     } catch {
