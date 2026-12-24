@@ -9,6 +9,30 @@
     const statusBox = document.getElementById('freelance-status');
 
     let lastTrigger = null;
+    const phoneInput = document.getElementById('fl-phone');
+
+    phoneInput?.addEventListener('beforeinput', event => {
+        if (event.data && /[^0-9]/.test(event.data)) {
+            event.preventDefault();
+        }
+    });
+
+    phoneInput?.addEventListener('paste', event => {
+        const pasted = event.clipboardData.getData('text');
+
+        if (!/^[0-9]{1,10}$/.test(pasted)) {
+            event.preventDefault();
+
+            setFieldError(
+                'phone',
+                'Enter a 10-digit number without a country code.'
+            );
+        }
+    });
+
+    phoneInput?.addEventListener('input', () => {
+        validateField('phone');
+    });
 
     const fields = {
         name: document.getElementById('fl-name'),
@@ -17,6 +41,8 @@
         organisation: document.getElementById('fl-org'),
         service: document.getElementById('fl-service'),
         budget: document.getElementById('fl-budget'),
+        budget_details: document.getElementById('fl-budget-details'),
+        service_details: document.getElementById('fl-other'),
         deadline: document.getElementById('fl-deadline'),
         description: document.getElementById('fl-description'),
         consent: document.getElementById('fl-consent')
@@ -29,10 +55,46 @@
         organisation: document.getElementById('fl-org-error'),
         service: document.getElementById('fl-service-error'),
         budget: document.getElementById('fl-budget-error'),
+        budget_details: document.getElementById('fl-budget-details-error'),
+        service_details: document.getElementById('fl-other-error'),
         deadline: document.getElementById('fl-deadline-error'),
         description: document.getElementById('fl-description-error'),
         consent: document.getElementById('fl-consent-error')
     };
+    const otherWrapper = document.getElementById('fl-other-wrapper');
+    const budgetDetailsWrapper = document.getElementById('fl-budget-details-wrapper');
+
+    function updateOtherService() {
+        const isOther = fields.service.value === 'consulting';
+
+        otherWrapper.hidden = !isOther;
+        fields.service_details.disabled = !isOther;
+        fields.service_details.required = isOther;
+
+        if (!isOther) {
+            fields.service_details.value = '';
+            setFieldError('service_details', '');
+        }
+    }
+
+    function updateBudgetDetails() {
+        const isFlexible = fields.budget.value === 'flexible';
+
+        budgetDetailsWrapper.hidden = !isFlexible;
+        fields.budget_details.disabled = !isFlexible;
+        fields.budget_details.required = isFlexible;
+
+        if (!isFlexible) {
+            fields.budget_details.value = '';
+            setFieldError('budget_details', '');
+        }
+    }
+
+    fields.service.addEventListener('change', updateOtherService);
+    fields.budget.addEventListener('change', updateBudgetDetails);
+
+    updateOtherService();
+    updateBudgetDetails();
 
     function setFieldError(key, message) {
         const input = fields[key];
@@ -52,7 +114,21 @@
         statusBox.textContent = '';
         statusBox.classList.remove('is-success', 'is-error');
     }
+    function todayIST() {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Kolkata',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).formatToParts(new Date());
 
+        const get = type =>
+            parts.find(part => part.type === type).value;
+
+        return `${get('year')}-${get('month')}-${get('day')}`;
+    }
+
+    fields.deadline.min = todayIST();
     function validateField(key) {
         const input = fields[key];
         if (!input) return true;
@@ -72,8 +148,11 @@
                 }
                 break;
             case 'phone':
-                if (val && !/^[+\d\s().-]{7,20}$/.test(val)) {
-                    setFieldError(key, 'Please enter a valid phone number or leave it blank.');
+                if (val && !/^[0-9]{10}$/.test(val)) {
+                    setFieldError(
+                        key,
+                        'Please enter exactly 10 digits or leave it blank.'
+                    );
                     return false;
                 }
                 break;
@@ -89,20 +168,45 @@
                     return false;
                 }
                 break;
-            case 'deadline':
-                if (val) {
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const picked = new Date(val + 'T00:00:00');
-                    if (picked < today) {
-                        setFieldError(key, 'Deadline cannot be in the past.');
+            case 'service_details':
+                if (
+                    fields.service.value === 'consulting' &&
+                    (val.length < 3 || val.length > 150)
+                ) {
+                    setFieldError(
+                        key,
+                        'Please specify your service in 3–150 characters.'
+                    );
+                    return false;
+                }
+                break;
+            case 'budget_details':
+                if (fields.budget.value === 'flexible') {
+                    const amount = Number(val);
+                    if (!/^\d+$/.test(val) || !Number.isInteger(amount) || amount < 1000 || amount > 1000000) {
+                        setFieldError(
+                            key,
+                            'Please enter a whole INR amount between ₹1,000 and ₹10,00,000.'
+                        );
                         return false;
                     }
                 }
                 break;
+            case 'deadline':
+                if (val && val < todayIST()) {
+                    setFieldError(
+                        key,
+                        'Deadline cannot be in the past.'
+                    );
+                    return false;
+                }
+                break;
             case 'description':
-                if (!val || val.length < 15) {
-                    setFieldError(key, 'Please describe your project (at least 15 characters).');
+                if (!val || val.length < 30 || val.length > 3000) {
+                    setFieldError(
+                        key,
+                        'Please describe your project in 30–3000 characters.'
+                    );
                     return false;
                 }
                 break;
@@ -128,6 +232,7 @@
         } else {
             dialog.setAttribute('open', '');
         }
+        fields.deadline.min = todayIST();
         fields.name?.focus();
     }
 
@@ -265,6 +370,8 @@
             statusBox.hidden = false;
 
             form.reset();
+            updateOtherService();
+            updateBudgetDetails();
 
             keys.forEach(key => setFieldError(key, ''));
 

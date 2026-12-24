@@ -34,14 +34,53 @@ const services = {
     "data-analytics": "Data Analytics & Automation",
     "consulting": "Technical Consulting"
 };
+function getServiceLabel(enquiry) {
+
+    const serviceName =
+        services[enquiry.service] ||
+        enquiry.service ||
+        "Not specified";
+
+    if (
+        enquiry.service === "consulting" &&
+        typeof enquiry.service_details === "string" &&
+        enquiry.service_details.trim()
+    ) {
+        return `${serviceName} — ${enquiry.service_details.trim()}`;
+    }
+
+    return serviceName;
+}
 
 const budgets = {
     "under-15k": "Under ₹15,000",
     "15k-40k": "₹15,000 – ₹40,000",
     "40k-80k": "₹40,000 – ₹80,000",
     "80k-plus": "₹80,000+",
-    "flexible": "To be discussed"
+    "flexible": "Flexible / Custom budget",
+    "discuss": "To be discussed"
 };
+
+function getBudgetLabel(enquiry) {
+    const budgetName =
+        budgets[enquiry.budget] ||
+        enquiry.budget ||
+        "Not specified";
+
+    if (enquiry.budget === "flexible" && enquiry.budget_details !== null && enquiry.budget_details !== undefined) {
+        if (typeof enquiry.budget_details === "number" && Number.isFinite(enquiry.budget_details)) {
+            return `${budgetName} — ₹${enquiry.budget_details.toLocaleString("en-IN")}`;
+        }
+        const trimmed = String(enquiry.budget_details).trim();
+        if (trimmed) {
+            return /^\d+$/.test(trimmed)
+                ? `${budgetName} — ₹${Number(trimmed).toLocaleString("en-IN")}`
+                : `${budgetName} — ${trimmed}`;
+        }
+    }
+
+    return budgetName;
+}
 
 // API communication
 async function api(method = "GET", data) {
@@ -269,7 +308,8 @@ function createStatusSelect(enquiry) {
 
 function populateModal(enquiry) {
     activeModalId = enquiry.id;
-    document.getElementById("modal-name").textContent = enquiry.name || "Client Enquiry";
+    document.getElementById("modal-service").textContent =
+        getServiceLabel(enquiry);
 
     const statusBadge = document.getElementById("modal-status");
     statusBadge.textContent = enquiry.status;
@@ -279,7 +319,7 @@ function populateModal(enquiry) {
     document.getElementById("modal-phone").textContent = enquiry.phone || "Not provided";
     document.getElementById("modal-org").textContent = enquiry.organisation || "Not provided";
     document.getElementById("modal-service").textContent = services[enquiry.service] || enquiry.service || "Not specified";
-    document.getElementById("modal-budget").textContent = budgets[enquiry.budget] || enquiry.budget || "Not specified";
+    document.getElementById("modal-budget").textContent = getBudgetLabel(enquiry);
     document.getElementById("modal-deadline").textContent = enquiry.deadline ? formatDate(String(enquiry.deadline).slice(0, 10)) : "Not specified";
     document.getElementById("modal-created").textContent = formatDateTime(enquiry.created_at);
     document.getElementById("modal-description").textContent = enquiry.description || "No description provided.";
@@ -315,7 +355,10 @@ function render() {
         const searchable = [
             e.name,
             e.email,
-            services[e.service] || e.service,
+            getServiceLabel(e),
+            e.service_details || "",
+            getBudgetLabel(e),
+            e.budget_details || "",
             e.organisation
         ].join(" ").toLowerCase();
 
@@ -372,13 +415,13 @@ function render() {
         // Service
         const serviceTd = document.createElement("td");
         serviceTd.setAttribute("data-label", "Service");
-        serviceTd.textContent = services[enquiry.service] || enquiry.service;
+        serviceTd.textContent = getServiceLabel(enquiry);
         tr.appendChild(serviceTd);
 
         // Budget
         const budgetTd = document.createElement("td");
         budgetTd.setAttribute("data-label", "Budget");
-        budgetTd.textContent = budgets[enquiry.budget] || enquiry.budget;
+        budgetTd.textContent = getBudgetLabel(enquiry);
         tr.appendChild(budgetTd);
 
         // Deadline
